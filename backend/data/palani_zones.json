@@ -1,0 +1,10 @@
+{
+  "zones": [
+    {"id": "north_gate",   "name": "North Gate",    "lat": 10.4558, "lng": 77.5240, "capacity": 500},
+    {"id": "main_temple",  "name": "Main Temple",   "lat": 10.4512, "lng": 77.5198, "capacity": 300},
+    {"id": "hill_steps",   "name": "Hill Steps",    "lat": 10.4490, "lng": 77.5185, "capacity": 200},
+    {"id": "east_street",  "name": "East Street",   "lat": 10.4535, "lng": 77.5255, "capacity": 600},
+    {"id": "west_gate",    "name": "West Gate",     "lat": 10.4548, "lng": 77.5170, "capacity": 400},
+    {"id": "bus_stand",    "name": "Bus Stand",     "lat": 10.4575, "lng": 77.5210, "capacity": 800}
+  ]
+}
