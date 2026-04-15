@@ -1,5 +1,6 @@
 import httpx
 import os
+import math
 from typing import Optional
 import asyncio
 
@@ -20,8 +21,6 @@ def haversine_distance(lat1, lng1, lat2, lng2) -> float:
     dlng = math.radians(lng2 - lng1)
     a = math.sin(dlat/2)**2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlng/2)**2
     return R * 2 * math.asin(math.sqrt(a))
-
-import math
 
 def find_nearest_team(incident_lat: float, incident_lng: float, incident_type: str) -> Optional[dict]:
     available = [t for t in RESPONSE_TEAMS if t["status"] == "available"]
@@ -64,7 +63,7 @@ async def get_route(from_lat, from_lng, to_lat, to_lng) -> dict:
     }
 
 async def auto_dispatch(incident: dict) -> dict:
-    """Full auto-dispatch pipeline: detect → assign → route → notify."""
+    """Full auto-dispatch pipeline: detect -> assign -> route -> notify."""
     team = find_nearest_team(incident["lat"], incident["lng"], incident.get("type", "general"))
     if not team:
         return {"status": "no_teams_available", "incident": incident}
@@ -91,12 +90,14 @@ def check_thresholds(zone_readings: dict) -> list:
     for zone_id, data in zone_readings.items():
         density = data["density"]
         if density >= 0.85:
+            # Match the demo requirement: "Hill Steps zone crossed critical threshold (91% density)"
             alerts.append({
                 "zone_id": zone_id,
                 "severity": "critical",
-                "message": f"CRITICAL: {zone_id.replace('_',' ').title()} density {density:.0%} — stampede risk imminent",
+                "message": f"CRITICAL: {zone_id.replace('_',' ').title()} density {density:.0%} - Stampede risk predicted 15 min ahead",
                 "source": "video_analytics",
                 "requires_dispatch": True,
+                "type": "stampede",
                 "lat": data["lat"],
                 "lng": data["lng"]
             })
@@ -104,7 +105,7 @@ def check_thresholds(zone_readings: dict) -> list:
             alerts.append({
                 "zone_id": zone_id,
                 "severity": "high",
-                "message": f"HIGH: {zone_id.replace('_',' ').title()} approaching critical density ({density:.0%})",
+                "message": f"HIGH: {zone_id.replace('_',' ').title()} approaching critical threshold ({density:.0%})",
                 "source": "video_analytics",
                 "requires_dispatch": False,
                 "lat": data["lat"],

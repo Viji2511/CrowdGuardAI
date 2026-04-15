@@ -1,33 +1,41 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
+from supabase import Client
 from database import get_db
-import models
 from alert_engine import auto_dispatch
-import asyncio
 
 router = APIRouter()
 
+
 @router.get("/active")
-def get_active(db: Session = Depends(get_db)):
-    return db.query(models.Incident).filter(models.Incident.status != "resolved").all()
+def get_active(db: Client = Depends(get_db)):
+    response = db.table("incidents").select("*").neq("status", "resolved").execute()
+    return response.data
+
 
 @router.post("/create")
-async def create_incident(data: dict, db: Session = Depends(get_db)):
-    incident = models.Incident(**{k: v for k, v in data.items() if k in ["zone_id","type","severity","lat","lng"]})
-    db.add(incident)
-    db.commit()
-    db.refresh(incident)
-    dispatch = await auto_dispatch({**data, "id": incident.id})
-    incident.assigned_team = dispatch.get("team", {}).get("name")
-    incident.route_data = dispatch.get("route")
-    incident.status = "assigned"
-    db.commit()
+async def create_incident(data: dict, db: Client = Depends(get_db)):
+    insert_data = {k: v for k, v in data.items() if k in ["zone_id", "type", "severity", "lat", "lng"]}
+    insert_data["status"] = "created"
+    response = db.table("incidents").insert(insert_data).execute()
+    incident = response.data[0]
+
+    dispatch = await auto_dispatch({**data, "id": incident["id"]})
+
+    db.table("incidents").update({
+        "assigned_team": dispatch.get("team", {}).get("name"),
+        "route_data": dispatch.get("route"),
+        "status": "assigned",
+    }).eq("id", incident["id"]).execute()
+
+    incident["assigned_team"] = dispatch.get("team", {}).get("name")
+    incident["route_data"] = dispatch.get("route")
+    incident["status"] = "assigned"
+
     return {"incident": incident, "dispatch": dispatch}
 
+
 @router.put("/{incident_id}/status")
-def update_status(incident_id: int, data: dict, db: Session = Depends(get_db)):
-    incident = db.query(models.Incident).filter(models.Incident.id == incident_id).first()
-    if incident:
-        incident.status = data.get("status", incident.status)
-        db.commit()
-    return incident
+def update_status(incident_id: int, data: dict, db: Client = Depends(get_db)):
+    new_status = data.get("status")
+    response = db.table("incidents").update({"status": new_status}).eq("id", incident_id).execute()
+    return response.data[0] if response.data else {}

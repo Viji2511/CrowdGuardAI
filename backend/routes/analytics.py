@@ -1,26 +1,29 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
+from supabase import Client
 from database import get_db
-import models
 
 router = APIRouter()
 
+
 @router.get("/zones")
-def get_all_zones(db: Session = Depends(get_db)):
+def get_all_zones(db: Client = Depends(get_db)):
     from main import current_zone_data
     return current_zone_data
 
+
 @router.get("/heatmap")
-def get_heatmap(db: Session = Depends(get_db)):
+def get_heatmap(db: Client = Depends(get_db)):
     from main import current_zone_data
     from crowd_engine import generate_heatmap_data
     return {"points": generate_heatmap_data(current_zone_data)}
+
 
 @router.get("/predictions")
 def get_predictions():
     from main import density_history
     from crowd_engine import predict_risk_15min
     return {zone: predict_risk_15min(zone, hist) for zone, hist in density_history.items()}
+
 
 @router.get("/stats")
 def get_stats():

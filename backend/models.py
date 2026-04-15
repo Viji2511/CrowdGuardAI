@@ -1,47 +1,60 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, Boolean, JSON
-from sqlalchemy.sql import func
-from database import Base
+# ---------------------------------------------------------------------------
+# models.py — Supabase table schema reference
+# ---------------------------------------------------------------------------
+# These are NOT ORM models. Supabase manages the database schema directly.
+# Run the SQL in `backend/schema.sql` once inside your Supabase SQL Editor
+# to create the required tables.
+#
+# Table names:
+#   zone_readings   — live crowd density readings per zone
+#   incidents       — detected/created incidents
+#   response_teams  — available response teams
+#   alerts          — generated alerts
+# ---------------------------------------------------------------------------
 
-class ZoneReading(Base):
-    __tablename__ = "zone_readings"
-    id = Column(Integer, primary_key=True, index=True)
-    zone_id = Column(String, index=True)
-    density = Column(Float)
-    flow_velocity = Column(Float)
-    risk_level = Column(String)
-    crowd_count = Column(Integer)
-    timestamp = Column(DateTime, server_default=func.now())
+from typing import TypedDict, Optional, Any
+from datetime import datetime
 
-class Incident(Base):
-    __tablename__ = "incidents"
-    id = Column(Integer, primary_key=True, index=True)
-    zone_id = Column(String)
-    type = Column(String)
-    severity = Column(String)
-    status = Column(String, default="created")
-    assigned_team = Column(String, nullable=True)
-    lat = Column(Float)
-    lng = Column(Float)
-    route_data = Column(JSON, nullable=True)
-    created_at = Column(DateTime, server_default=func.now())
-    resolved_at = Column(DateTime, nullable=True)
 
-class ResponseTeam(Base):
-    __tablename__ = "response_teams"
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String)
-    lat = Column(Float)
-    lng = Column(Float)
-    status = Column(String, default="available")
-    specialization = Column(String)
-    assigned_incident = Column(Integer, nullable=True)
+class ZoneReading(TypedDict):
+    id: int
+    zone_id: str
+    density: float
+    flow_velocity: float
+    risk_level: str
+    crowd_count: int
+    timestamp: str  # ISO 8601
 
-class Alert(Base):
-    __tablename__ = "alerts"
-    id = Column(Integer, primary_key=True, index=True)
-    zone_id = Column(String)
-    message = Column(String)
-    severity = Column(String)
-    source = Column(String)
-    acknowledged = Column(Boolean, default=False)
-    created_at = Column(DateTime, server_default=func.now())
+
+class Incident(TypedDict):
+    id: int
+    zone_id: str
+    type: str
+    severity: str
+    status: str                          # "created" | "assigned" | "resolved"
+    assigned_team: Optional[str]
+    lat: float
+    lng: float
+    route_data: Optional[Any]
+    created_at: str
+    resolved_at: Optional[str]
+
+
+class ResponseTeam(TypedDict):
+    id: int
+    name: str
+    lat: float
+    lng: float
+    status: str                          # "available" | "busy"
+    specialization: str
+    assigned_incident: Optional[int]
+
+
+class Alert(TypedDict):
+    id: int
+    zone_id: str
+    message: str
+    severity: str
+    source: str
+    acknowledged: bool
+    created_at: str

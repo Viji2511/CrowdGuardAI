@@ -1,15 +1,5 @@
 version: '3.8'
-services:
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: crowd
-      POSTGRES_PASSWORD: crowd
-      POSTGRES_DB: crowdguard
-    ports:
-      - "5432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-
-volumes:
-  pgdata:
+# PostgreSQL has been replaced with Supabase (cloud-hosted).
+# No local database container is needed.
+# Run `docker-compose up` only if you need other local services.
+services: {}

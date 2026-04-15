@@ -28,7 +28,7 @@ async def query_nlp(question: str, zone_data: dict) -> dict:
     
     try:
         response = client.chat.completions.create(
-            model="llama3-8b-8192",  # Free on Groq
+            model="llama-3.1-8b-instant",  # Free on Groq — replaces decommissioned llama3-8b-8192
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": f"{context}\n\nCommander query: {question}"}
@@ -37,6 +37,6 @@ async def query_nlp(question: str, zone_data: dict) -> dict:
             temperature=0.3
         )
         answer = response.choices[0].message.content
-        return {"answer": answer, "model": "llama3-8b", "status": "ok"}
+        return {"answer": answer, "model": "llama-3.1-8b-instant", "status": "ok"}
     except Exception as e:
         return {"answer": f"NLP engine error: {str(e)}", "status": "error"}

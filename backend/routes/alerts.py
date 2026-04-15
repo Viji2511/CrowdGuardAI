@@ -1,21 +1,19 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
+from supabase import Client
 from database import get_db
-import models
+from alert_engine import check_thresholds
 
 router = APIRouter()
 
+
 @router.get("/dashboard")
-def get_alerts(db: Session = Depends(get_db)):
+def get_alerts(db: Client = Depends(get_db)):
     from main import current_zone_data
-    from alert_engine import check_thresholds
     live = check_thresholds(current_zone_data)
     return {"live": live, "count": len(live)}
 
+
 @router.post("/{alert_id}/acknowledge")
-def acknowledge(alert_id: int, db: Session = Depends(get_db)):
-    alert = db.query(models.Alert).filter(models.Alert.id == alert_id).first()
-    if alert:
-        alert.acknowledged = True
-        db.commit()
+def acknowledge(alert_id: int, db: Client = Depends(get_db)):
+    db.table("alerts").update({"acknowledged": True}).eq("id", alert_id).execute()
     return {"status": "acknowledged"}

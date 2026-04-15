@@ -1,67 +1,139 @@
-import { useEffect } from 'react'
 import { MapView } from './components/Map'
 import { AlertPanel } from './components/AlertPanel'
 import { NLPQuery } from './components/NLPQuery'
 import { StatsBar } from './components/StatsBar'
 import { TeamStatus } from './components/TeamStatus'
 import { DronePanel } from './components/DronePanel'
+import { IncidentCard } from './components/IncidentCard'
+import { LostFound } from './components/LostFound'
+import { PredictionChart } from './components/PredictionChart'
 import { useWebSocket } from './hooks/useWebSocket'
 import { useCrowdStore } from './store/crowdStore'
+import { useState } from 'react'
+
+const NAV_TABS = ['Map', 'Incidents', 'Lost & Found', 'Analytics']
 
 export default function App() {
   const { setScenario } = useWebSocket()
-  const { connected, scenario, stats, alerts } = useCrowdStore()
+  const { connected, scenario, alerts } = useCrowdStore()
+  const [activeTab, setActiveTab] = useState('Map')
+  const criticalCount = alerts.filter(a => a.severity === 'critical').length
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col">
-      {/* Top bar */}
-      <header className="flex items-center justify-between px-6 py-3 bg-gray-900 border-b border-gray-800">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-sm">CG</div>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: 'var(--bg)' }}>
+
+      {/* ── Top Navigation ── */}
+      <header style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '0 24px', height: '60px',
+        background: 'var(--surface)', borderBottom: '1px solid var(--border)',
+        boxShadow: 'var(--shadow-sm)', flexShrink: 0, zIndex: 100,
+      }}>
+        {/* Brand */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{
+            width: '36px', height: '36px', borderRadius: '10px',
+            background: 'var(--blue)', display: 'flex', alignItems: 'center',
+            justifyContent: 'center', color: 'white', fontWeight: '800', fontSize: '14px'
+          }}>CG</div>
           <div>
-            <h1 className="font-semibold text-white text-sm">CrowdGuard AI</h1>
-            <p className="text-xs text-gray-400">Thaipusam 2025 — Palani, Tamil Nadu</p>
+            <div style={{ fontWeight: '700', fontSize: '15px', color: 'var(--text)' }}>CrowdGuard AI</div>
+            <div style={{ fontSize: '11px', color: 'var(--text3)' }}>Thaipusam 2025 · Palani, Tamil Nadu</div>
           </div>
         </div>
-        <div className="flex items-center gap-4">
-          <div className={`flex items-center gap-2 text-xs ${connected ? 'text-green-400' : 'text-red-400'}`}>
-            <div className={`w-2 h-2 rounded-full ${connected ? 'bg-green-400 animate-pulse' : 'bg-red-400'}`}/>
-            {connected ? 'LIVE' : 'RECONNECTING'}
-          </div>
-          <select
-            value={scenario}
-            onChange={(e) => setScenario(e.target.value)}
-            className="text-xs bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white"
-          >
+
+        {/* Tabs */}
+        <nav style={{ display: 'flex', gap: '2px', background: 'var(--surface2)', borderRadius: '10px', padding: '4px' }}>
+          {NAV_TABS.map(tab => (
+            <button key={tab} onClick={() => setActiveTab(tab)} style={{
+              padding: '6px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer',
+              fontSize: '13px', fontWeight: '600', transition: 'all .15s',
+              background: activeTab === tab ? 'var(--surface)' : 'transparent',
+              color: activeTab === tab ? 'var(--blue)' : 'var(--text2)',
+              boxShadow: activeTab === tab ? 'var(--shadow-sm)' : 'none',
+            }}>{tab}</button>
+          ))}
+        </nav>
+
+        {/* Right controls */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          {criticalCount > 0 && (
+            <div style={{
+              padding: '4px 12px', background: 'var(--red-light)', color: 'var(--red)',
+              borderRadius: '99px', fontSize: '12px', fontWeight: '700',
+              border: '1px solid #fca5a5', animation: 'pulse 1.5s infinite'
+            }}>⚠ {criticalCount} CRITICAL</div>
+          )}
+          <select value={scenario} onChange={e => setScenario(e.target.value)} style={{
+            fontSize: '12px', border: '1px solid var(--border)', borderRadius: '8px',
+            padding: '6px 10px', background: 'var(--surface)', color: 'var(--text)',
+            cursor: 'pointer', outline: 'none',
+          }}>
             <option value="normal">Normal Flow</option>
             <option value="thaipusam_peak">Thaipusam Peak</option>
             <option value="critical_zone3">Critical — Zone 3</option>
           </select>
-          {alerts.some(a => a.severity === 'critical') && (
-            <div className="px-3 py-1 bg-red-600 text-white text-xs font-bold rounded-full animate-pulse">
-              ⚠ CRITICAL ALERT
-            </div>
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: connected ? 'var(--green)' : 'var(--red)' }}>
+            <div style={{
+              width: '8px', height: '8px', borderRadius: '50%',
+              background: connected ? 'var(--green)' : 'var(--red)',
+              boxShadow: connected ? '0 0 0 3px #bbf7d0' : 'none',
+            }} />
+            {connected ? 'LIVE' : 'RECONNECTING'}
+          </div>
         </div>
       </header>
 
+      {/* ── Stats Bar ── */}
       <StatsBar />
 
-      {/* Main layout */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Left: Map */}
-        <div className="flex-1 relative">
-          <MapView />
-        </div>
+      {/* ── Main Content ── */}
+      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
 
-        {/* Right sidebar */}
-        <div className="w-96 flex flex-col border-l border-gray-800 overflow-y-auto">
-          <AlertPanel />
-          <TeamStatus />
-          <NLPQuery />
-          <DronePanel />
-        </div>
+        {activeTab === 'Map' && (
+          <>
+            <div style={{ flex: 1, position: 'relative', minWidth: 0 }}>
+              <MapView />
+            </div>
+            <div style={{
+              width: '380px', flexShrink: 0, display: 'flex', flexDirection: 'column',
+              borderLeft: '1px solid var(--border)', overflow: 'hidden', background: 'var(--bg)',
+            }}>
+              <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0' }}>
+                <AlertPanel />
+                <TeamStatus />
+                <NLPQuery />
+                <DronePanel />
+              </div>
+            </div>
+          </>
+        )}
+
+        {activeTab === 'Incidents' && (
+          <div style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
+            <IncidentCard />
+          </div>
+        )}
+
+        {activeTab === 'Lost & Found' && (
+          <div style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
+            <LostFound />
+          </div>
+        )}
+
+        {activeTab === 'Analytics' && (
+          <div style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
+            <PredictionChart />
+          </div>
+        )}
       </div>
+
+      <style>{`
+        @keyframes pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.6; }
+        }
+      `}</style>
     </div>
   )
 }
